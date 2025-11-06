@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fuel Economy Calculator</title>
+  <meta name="description" content="Simple, accurate fuel economy calculator: MPG (UK & US), L/100km, km/L, trip cost, and cost per distance. Supports miles/kilometres and litres/UK/US gallons."/>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#121923; --muted:#a9b3c1; --text:#e8eef7; --accent:#7bf1a8; --accent-2:#69a9ff; --danger:#ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,"Helvetica Neue",Arial,sans-serif;background:radial-gradient(1200px 800px at 80% -10%, rgba(105,169,255,.18), transparent 60%), radial-gradient(900px 600px at 0% 110%, rgba(123,241,168,.16), transparent 55%), var(--bg); color:var(--text);}
+    a{color:var(--accent-2)}
+    .container{max-width:980px;margin-inline:auto;padding:24px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin:12px 0 24px}
+    .title{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:grid;place-items:center;color:#0a0f14; font-weight:800; box-shadow:var(--shadow)}
+    h1{margin:0;font-size:clamp(1.35rem,2.2vw+1rem,2rem)}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00));border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);border-radius:var(--radius);padding:18px}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:880px){.grid{grid-template-columns:1.1fr .9fr}}
+    .field{display:grid;gap:8px}
+    label{font-size:.95rem;color:var(--muted)}
+    input[type="number"], select{width:100%;padding:12px 14px;border-radius:12px;background:#0e1420;border:1px solid rgba(255,255,255,.08);color:var(--text);outline:none;transition:.2s;}
+    input[type="number"]:focus, select:focus{border-color:var(--accent-2);box-shadow:0 0 0 4px rgba(105,169,255,.15)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+    button{appearance:none;border:0;border-radius:12px;padding:12px 14px;font-weight:600;cursor:pointer}
+    .primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#0b0f14}
+    .ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.12)}
+    .danger{background:var(--danger);color:#0b0f14}
+    .outputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(min-width:700px){.outputs{grid-template-columns:repeat(4,1fr)}}
+    .metric{background:#0e1520;border:1px solid rgba(255,255,255,.08);padding:14px;border-radius:14px}
+    .metric h3{margin:0 0 6px;font-size:.95rem;color:var(--muted);font-weight:600}
+    .metric .value{font-size:1.5rem;font-weight:800}
+    .muted{color:var(--muted);font-size:.9rem}
+    footer{opacity:.8;margin:22px 0 8px}
+    .note{font-size:.82rem;color:var(--muted)}
+    .hidden{display:none!important}
+    .toast{position:fixed;inset:auto 16px 16px auto;background:#111b2a;border:1px solid rgba(255,255,255,.12);padding:10px 12px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.25s}
+    .toast.show{opacity:1;transform:translateY(0)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo" aria-hidden="true">FE</div>
+        <div>
+          <h1>Fuel Economy Calculator</h1>
+          <div class="muted">Get MPG (UK & US), L/100km, km/L, and trip cost. Supports miles/km and litres/UK/US gallons.</div>
+        </div>
+      </div>
+      <nav class="note">No cookies • Works offline</nav>
+    </header>
+
+    <main class="grid">
+      <!-- Inputs -->
+      <section class="card" aria-label="Inputs">
+        <div class="row">
+          <div class="field">
+            <label for="distance">Distance</label>
+            <input id="distance" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 350" />
+          </div>
+          <div class="field">
+            <label for="distanceUnit">Distance unit</label>
+            <select id="distanceUnit">
+              <option value="mi">Miles (mi)</option>
+              <option value="km">Kilometres (km)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="fuel">Fuel used</label>
+            <input id="fuel" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 30" />
+          </div>
+          <div class="field">
+            <label for="fuelUnit">Fuel unit</label>
+            <select id="fuelUnit">
+              <option value="L">Litres (L)</option>
+              <option value="gal_uk">Gallons (UK)</option>
+              <option value="gal_us">Gallons (US)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="price">Fuel price <span id="priceUnitLabel" class="muted">per L</span> <span class="muted">(optional)</span></label>
+            <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="e.g. 1.49" />
+          </div>
+          <div class="field">
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option value="£">GBP (£)</option>
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" id="calcBtn" type="button">Calculate</button>
+          <button class="ghost" id="shareBtn" type="button">Share results</button>
+          <button class="ghost" id="saveBtn" type="button">Save inputs</button>
+          <button class="danger" id="resetBtn" type="button">Reset</button>
+        </div>
+        <p id="error" class="note" role="alert" style="margin-top:10px;color:var(--danger);"></p>
+      </section>
+
+      <!-- Outputs -->
+      <section class="card" aria-live="polite" aria-label="Results">
+        <div class="outputs">
+          <div class="metric"><h3>MPG (UK)</h3><div class="value" id="mpgUK">—</div></div>
+          <div class="metric"><h3>MPG (US)</h3><div class="value" id="mpgUS">—</div></div>
+          <div class="metric"><h3>L/100km</h3><div class="value" id="l100">—</div></div>
+          <div class="metric"><h3>km/L</h3><div class="value" id="kml">—</div></div>
+          <div class="metric"><h3>Total trip cost</h3><div class="value" id="tripCost">—</div></div>
+          <div class="metric"><h3>Cost per mile</h3><div class="value" id="costPerMi">—</div></div>
+          <div class="metric"><h3>Cost per km</h3><div class="value" id="costPerKm">—</div></div>
+          <div class="metric"><h3>CO₂ est. *</h3><div class="value" id="co2">—</div></div>
+        </div>
+        <p class="note" style="margin-top:12px">* CO₂ estimate assumes petrol at 2.31 kg CO₂/L or diesel at 2.68 kg CO₂/L. You can adjust in settings below.</p>
+      </section>
+    </main>
+
+    <!-- Advanced / Settings -->
+    <section class="card" style="margin-top:16px">
+      <details>
+        <summary class="muted" style="cursor:pointer">Advanced settings</summary>
+        <div class="row" style="margin-top:12px">
+          <div class="field">
+            <label for="fuelType">Fuel type (for CO₂)</label>
+            <select id="fuelType">
+              <option value="petrol">Petrol (2.31 kg/L)</option>
+              <option value="diesel">Diesel (2.68 kg/L)</option>
+              <option value="custom">Custom factor</option>
+            </select>
+          </div>
+          <div class="field" id="customCo2Wrap" class="hidden">
+            <label for="co2Factor">Custom CO₂ factor (kg per L)</label>
+            <input id="co2Factor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 2.31"/>
+          </div>
+        </div>
+        <div class="note">CO₂ factors are standard well-to-tank tailpipe estimates. Not for regulatory use.</div>
+      </details>
+    </section>
+
+    <footer class="note">
+      Built with ❤️. No tracking, no cookies. Add to Home Screen to use offline.
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ---- Constants ----
+    const MI_TO_KM = 1.609344;
+    const GAL_UK_TO_L = 4.54609;
+    const GAL_US_TO_L = 3.78541;
+
+    // ---- Elements ----
+    const els = {
+      distance: document.getElementById('distance'),
+      distanceUnit: document.getElementById('distanceUnit'),
+      fuel: document.getElementById('fuel'),
+      fuelUnit: document.getElementById('fuelUnit'),
+      price: document.getElementById('price'),
+      priceUnitLabel: document.getElementById('priceUnitLabel'),
+      currency: document.getElementById('currency'),
+      fuelType: document.getElementById('fuelType'),
+      co2Factor: document.getElementById('co2Factor'),
+      customCo2Wrap: document.getElementById('customCo2Wrap'),
+      error: document.getElementById('error'),
+      // outputs
+      mpgUK: document.getElementById('mpgUK'),
+      mpgUS: document.getElementById('mpgUS'),
+      l100: document.getElementById('l100'),
+      kml: document.getElementById('kml'),
+      tripCost: document.getElementById('tripCost'),
+      costPerMi: document.getElementById('costPerMi'),
+      costPerKm: document.getElementById('costPerKm'),
+      co2: document.getElementById('co2'),
+      // buttons & toast
+      calcBtn: document.getElementById('calcBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      shareBtn: document.getElementById('shareBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg){
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      setTimeout(()=>els.toast.classList.remove('show'), 1600);
+    }
+
+    // ---- Helpers ----
+    function parseNum(el){
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) ? v : NaN;
+    }
+    function format(n, digits=2){
+      if(!Number.isFinite(n)) return '—';
+      return new Intl.NumberFormat(undefined,{maximumFractionDigits:digits, minimumFractionDigits:digits}).format(n);
+    }
+    function formatMoney(n){
+      if(!Number.isFinite(n)) return '—';
+      return els.currency.value + format(n, 2);
+    }
+
+    function fuelUnitToLitresFactor(){
+      const u = els.fuelUnit.value;
+      if(u==='L') return 1;
+      if(u==='gal_uk') return GAL_UK_TO_L;
+      if(u==='gal_us') return GAL_US_TO_L;
+      return 1;
+    }
+
+    function distanceToKmFactor(){
+      return els.distanceUnit.value === 'mi' ? MI_TO_KM : 1;
+    }
+
+    function co2KgPerL(){
+      const ft = els.fuelType.value;
+      if(ft==='petrol') return 2.31;
+      if(ft==='diesel') return 2.68;
+      const v = parseFloat(els.co2Factor.value);
+      return Number.isFinite(v) ? v : 2.31;
+    }
+
+    function syncPriceLabel(){
+      const u = els.fuelUnit.value;
+      els.priceUnitLabel.textContent = 'per ' + (u==='L' ? 'L' : (u==='gal_uk' ? 'UK gal' : 'US gal'));
+    }
+
+    function calc(){
+      els.error.textContent = '';
+
+      const distanceInput = parseNum(els.distance);
+      const fuelInput = parseNum(els.fuel);
+      const price = parseNum(els.price);
+
+      if(!Number.isFinite(distanceInput) || distanceInput <= 0){
+        els.error.textContent = 'Enter a valid distance greater than 0.';
+        return;
+      }
+      if(!Number.isFinite(fuelInput) || fuelInput <= 0){
+        els.error.textContent = 'Enter a valid fuel amount greater than 0.';
+        return;
+      }
+
+      // Normalize to km and litres
+      const km = distanceInput * distanceToKmFactor();
+      const L = fuelInput * fuelUnitToLitresFactor();
+
+      // Core metrics
+      const kml = km / L;
+      const l100 = (L / km) * 100;
+
+      // MPG (UK) and MPG (US)
+      const mpgUK = (km / MI_TO_KM) / (L / GAL_UK_TO_L);
+      const mpgUS = (km / MI_TO_KM) / (L / GAL_US_TO_L);
+
+      // Costs if price provided
+      const pricePerL_or_Gal = price; // as entered per the chosen unit
+      let totalCost = NaN, costPerKm = NaN, costPerMi = NaN;
+      if(Number.isFinite(pricePerL_or_Gal) && pricePerL_or_Gal > 0){
+        const pricePerL = els.fuelUnit.value==='L' ? pricePerL_or_Gal
+                        : (els.fuelUnit.value==='gal_uk' ? pricePerL_or_Gal / GAL_UK_TO_L
+                        : pricePerL_or_Gal / GAL_US_TO_L);
+        totalCost = L * pricePerL;
+        costPerKm = totalCost / km;
+        costPerMi = totalCost / (km / MI_TO_KM);
+      }
+
+      // CO2 estimate
+      const co2 = L * co2KgPerL();
+
+      // Render
+      els.kml.textContent = format(kml, 2);
+      els.l100.textContent = format(l100, 2);
+      els.mpgUK.textContent = format(mpgUK, 1);
+      els.mpgUS.textContent = format(mpgUS, 1);
+      els.tripCost.textContent = Number.isFinite(totalCost) ? formatMoney(totalCost) : '—';
+      els.costPerKm.textContent = Number.isFinite(costPerKm) ? formatMoney(costPerKm) : '—';
+      els.costPerMi.textContent = Number.isFinite(costPerMi) ? formatMoney(costPerMi) : '—';
+      els.co2.textContent = format(co2, 2) + ' kg';
+
+      // reflect to URL (shareable)
+      reflectToURL();
+    }
+
+    function reflectToURL(){
+      const params = new URLSearchParams({
+        d: els.distance.value,
+        du: els.distanceUnit.value,
+        f: els.fuel.value,
+        fu: els.fuelUnit.value,
+        p: els.price.value,
+        c: els.currency.value,
+        ft: els.fuelType.value,
+        cf: els.co2Factor.value
+      });
+      history.replaceState({}, '', `${location.pathname}?${params.toString()}`);
+    }
+
+    function loadFromURL(){
+      const q = new URLSearchParams(location.search);
+      const map = {
+        distance:'d', distanceUnit:'du', fuel:'f', fuelUnit:'fu', price:'p', currency:'c', fuelType:'ft', co2Factor:'cf'
+      };
+      Object.entries(map).forEach(([id,key])=>{
+        if(q.has(key)) document.getElementById(id).value = q.get(key);
+      });
+      syncPriceLabel();
+    }
+
+    function saveInputs(){
+      const payload = {
+        distance: els.distance.value,
+        distanceUnit: els.distanceUnit.value,
+        fuel: els.fuel.value,
+        fuelUnit: els.fuelUnit.value,
+        price: els.price.value,
+        currency: els.currency.value,
+        fuelType: els.fuelType.value,
+        co2Factor: els.co2Factor.value
+      };
+      localStorage.setItem('fe_inputs', JSON.stringify(payload));
+      showToast('Inputs saved');
+    }
+
+    function loadInputs(){
+      try{
+        const raw = localStorage.getItem('fe_inputs');
+        if(!raw) return;
+        const p = JSON.parse(raw);
+        for(const k in p){ if(els[k]) els[k].value = p[k]; }
+        syncPriceLabel();
+      }catch{}
+    }
+
+    function resetAll(){
+      document.querySelector('form')?.reset();
+      els.distance.value = '';
+      els.fuel.value = '';
+      els.price.value = '';
+      els.mpgUK.textContent = els.mpgUS.textContent = els.l100.textContent = els.kml.textContent = '—';
+      els.tripCost.textContent = els.costPerKm.textContent = els.costPerMi.textContent = '—';
+      els.co2.textContent = '—';
+      els.error.textContent = '';
+      history.replaceState({}, '', location.pathname);
+    }
+
+    function share(){
+      const url = location.href;
+      if(navigator.share){
+        navigator.share({title:'Fuel Economy Result', url}).catch(()=>{});
+      }else{
+        navigator.clipboard.writeText(url).then(()=>showToast('Link copied')).catch(()=>{});
+      }
+    }
+
+    // Events
+    els.calcBtn.addEventListener('click', calc);
+    els.resetBtn.addEventListener('click', resetAll);
+    els.saveBtn.addEventListener('click', saveInputs);
+    els.shareBtn.addEventListener('click', share);
+    els.fuelUnit.addEventListener('change', ()=>{syncPriceLabel(); reflectToURL();});
+    els.distanceUnit.addEventListener('change', reflectToURL);
+    els.fuelType.addEventListener('change', ()=>{
+      els.customCo2Wrap.classList.toggle('hidden', els.fuelType.value!=='custom');
+      reflectToURL();
+    });
+    ['distance','fuel','price','currency','co2Factor'].forEach(id=>{
+      els[id].addEventListener('input', ()=>{ /* live calc */ calc(); });
+    });
+
+    // Init
+    loadFromURL();
+    loadInputs();
+    calc();
+
+    // ---- Tiny PWA so it works offline ----
+    if('serviceWorker' in navigator){
+      const sw = `const CACHE='fe-calculator-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./'])))});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})`;
+      const blob = new Blob([sw],{type:'text/javascript'});
+      const url = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(url).catch(()=>{});
+    }
+  </script>
+</body>
+</html>
